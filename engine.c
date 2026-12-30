@@ -29,7 +29,7 @@ static gboolean fail(GError **err, const char *fmt, ...)
 	return FALSE;
 }
 
-/* Процесс запускается напрямую, без shell; при ненулевом коде в err попадает его stderr. */
+/* The process is spawned directly, without a shell; on nonzero status its stderr goes into err. */
 static gboolean spawn(char *argv[], char **out, GError **err)
 {
 	gint status;
@@ -41,7 +41,7 @@ static gboolean spawn(char *argv[], char **out, GError **err)
 		return FALSE;
 	if (!g_spawn_check_wait_status(status, NULL)) {
 		g_strstrip(stderr_text);
-		fail(err, "%s: %s", argv[0], *stderr_text ? stderr_text : "ненулевой код выхода");
+		fail(err, "%s: %s", argv[0], *stderr_text ? stderr_text : "nonzero exit code");
 		g_free(stdout_text);
 		g_free(stderr_text);
 		return FALSE;
@@ -67,7 +67,7 @@ void num_to(char *buf, gsize size, double v)
 	if (*end == '.')
 		strcpy(end + 1, "0");
 	if (strcmp(buf, "-0.0") == 0)
-		strcpy(buf, "0.0"); /* PipeWire не должен получить отрицательный ноль */
+		strcpy(buf, "0.0"); /* PipeWire must not receive a negative zero */
 }
 
 void room_params(double pct, double *room_size, double *decay)
@@ -91,7 +91,7 @@ char *build_fragment(const char *target, const State *st, GError **err)
 
 	for (const char *p = target; *p != '\0'; p++) {
 		if (*p == '"' || *p == '\\' || (guchar)*p < 0x20) {
-			fail(err, "Имя выхода содержит недопустимые символы: %s", target);
+			fail(err, "Output name contains invalid characters: %s", target);
 			return NULL;
 		}
 	}
@@ -194,13 +194,13 @@ static gboolean write_file(const char *path, const char *text, GError **err)
 
 	g_free(dir);
 	if (!ok)
-		return fail(err, "Не удалось создать каталог для %s.", path);
+		return fail(err, "Could not create directory for %s.", path);
 	if (!g_file_set_contents(path, text, -1, NULL))
-		return fail(err, "Не удалось записать %s.", path);
+		return fail(err, "Could not write %s.", path);
 	return TRUE;
 }
 
-/* Отсутствующий ключ должен давать NULL, а не ругань json-glib на тип. */
+/* A missing key must yield NULL, not a json-glib type complaint. */
 static JsonObject *member_object(JsonObject *o, const char *key)
 {
 	JsonNode *n = o ? json_object_get_member(o, key) : NULL;
@@ -250,7 +250,7 @@ void state_load(State *st)
 	}
 	parser = json_parser_new();
 	if (!json_parser_load_from_data(parser, text, -1, &err)) {
-		g_printerr("%s: %s. Взяты значения по умолчанию.\n", path, err->message);
+		g_printerr("%s: %s. Default values used.\n", path, err->message);
 		g_clear_error(&err);
 		g_object_unref(parser);
 		g_free(text);
@@ -310,13 +310,13 @@ gboolean preflight(GError **err)
 		g_free(path);
 	}
 	if (missing->len > 0) {
-		fail(err, "Не найдены утилиты PipeWire:%s. Установите пакет pipewire.", missing->str);
+		fail(err, "PipeWire tools not found:%s. Install the pipewire package.", missing->str);
 		g_string_free(missing, TRUE);
 		return FALSE;
 	}
 	g_string_free(missing, TRUE);
 	if (!g_file_test(CALF_TTL, G_FILE_TEST_EXISTS))
-		return fail(err, "Не найден Calf Reverb (" CALF_TTL "). Установите пакет calf.");
+		return fail(err, "Calf Reverb not found (" CALF_TTL "). Install the calf package.");
 	return TRUE;
 }
 
@@ -328,14 +328,14 @@ JsonNode *pw_dump(GError **err)
 	JsonNode *root;
 
 	if (!spawn(argv, &text, NULL)) {
-		fail(err, "pw-dump не отвечает. PipeWire запущен в этой сессии?");
+		fail(err, "pw-dump is not responding. Is PipeWire running in this session?");
 		return NULL;
 	}
 	parser = json_parser_new();
 	if (!json_parser_load_from_data(parser, text, -1, NULL)) {
 		g_object_unref(parser);
 		g_free(text);
-		fail(err, "pw-dump вернул не JSON.");
+		fail(err, "pw-dump returned non-JSON.");
 		return NULL;
 	}
 	root = json_node_copy(json_parser_get_root(parser));
@@ -343,7 +343,7 @@ JsonNode *pw_dump(GError **err)
 	g_free(text);
 	if (!JSON_NODE_HOLDS_ARRAY(root)) {
 		json_node_unref(root);
-		fail(err, "pw-dump вернул не список объектов.");
+		fail(err, "pw-dump returned not a list of objects.");
 		return NULL;
 	}
 	return root;
@@ -372,7 +372,7 @@ char *default_sink(JsonArray *objs, GError **err)
 	JsonArray *meta = NULL;
 	char *sink = NULL;
 
-	/* У объекта метаданных props лежат без info, рядом с массивом metadata. */
+	/* The metadata object's props sit without info, next to the metadata array. */
 	for (guint i = 0; i < json_array_get_length(objs); i++) {
 		JsonObject *o = json_array_get_object_element(objs, i);
 		JsonObject *props = member_object(o, "props");
@@ -385,7 +385,7 @@ char *default_sink(JsonArray *objs, GError **err)
 		break;
 	}
 	if (meta == NULL) {
-		fail(err, "Не вижу метаданных PipeWire. WirePlumber запущен?");
+		fail(err, "Cannot see PipeWire metadata. Is WirePlumber running?");
 		return NULL;
 	}
 	for (guint i = 0; i < json_array_get_length(meta); i++) {
@@ -402,7 +402,7 @@ char *default_sink(JsonArray *objs, GError **err)
 		break;
 	}
 	if (sink == NULL)
-		fail(err, "Не вижу выбранного выхода звука. Выберите выход в системе и запустите снова.");
+		fail(err, "Cannot see the selected audio output. Choose an output in the system and run again.");
 	return sink;
 }
 
@@ -421,7 +421,7 @@ int node_id(JsonArray *objs, const char *name)
 	return -1;
 }
 
-/* Контролы графа filter-chain лежат в Props структурой (имя, значение, ...). */
+/* The filter-chain graph's controls live in a Props array (name, value, ...). */
 gboolean control_value(JsonArray *objs, int id, const char *key, double *value)
 {
 	JsonObject *o = object_by_id(objs, id);
@@ -495,7 +495,7 @@ char *links_text(JsonArray *objs)
 	return g_string_free(s, FALSE);
 }
 
-/* Второй экземпляр filter-chain.service продублировал бы его ноды, поэтому перезапуск. */
+/* A second filter-chain.service instance would duplicate its nodes, hence the restart. */
 static gboolean chain_spawn(GError **err)
 {
 	char *active[] = {"systemctl", "--user", "is-active", "--quiet", "filter-chain.service", NULL};
@@ -514,7 +514,7 @@ static gboolean chain_spawn(GError **err)
 		if (spawn(run, NULL, err))
 			return TRUE;
 	}
-	g_prefix_error(err, "Не удалось запустить цепочку: ");
+	g_prefix_error(err, "Could not start the chain: ");
 	return FALSE;
 }
 
@@ -533,7 +533,7 @@ gboolean chain_start(const State *st, int *eq_id, int *verb_id, GError **err)
 
 		g_free(text);
 		if (!ours) {
-			fail(err, "%s уже есть и создан не нами. Уберите его вручную.", path);
+			fail(err, "%s already exists and was not created by us. Remove it manually.", path);
 			goto out;
 		}
 	}
@@ -542,7 +542,7 @@ gboolean chain_start(const State *st, int *eq_id, int *verb_id, GError **err)
 	if ((sink = default_sink(json_node_get_array(root), err)) == NULL)
 		goto out;
 	if (g_strcmp0(sink, EQ_IN) == 0 || g_strcmp0(sink, VERB_IN) == 0) {
-		fail(err, "Выход по умолчанию — наша цепочка. Выберите в системе другой выход.");
+		fail(err, "The default output is our chain. Choose another output in the system.");
 		goto out;
 	}
 	if ((fragment = build_fragment(sink, st, err)) == NULL)
@@ -569,8 +569,8 @@ gboolean chain_start(const State *st, int *eq_id, int *verb_id, GError **err)
 	}
 	if (!ok) {
 		chain_stop();
-		fail(err, "Цепочка не поднялась. Журнал: journalctl --user -u " UNIT
-		     " или -u filter-chain.service. Звук идёт напрямую.");
+		fail(err, "The chain did not start. Log: journalctl --user -u " UNIT
+		     " or -u filter-chain.service. Sound goes direct.");
 		goto out;
 	}
 	*eq_id = eq;
@@ -641,7 +641,7 @@ gboolean set_gains(int id, const double *gains, GError **err)
 	for (int i = 0; i < BAND_N; i++) {
 		g_snprintf(names[i], sizeof names[i], "b%d:Gain", i + 1);
 		keys[i] = names[i];
-		values[i] = round(gains[i] * 10.0) / 10.0; /* ползунок шагает по 0.1 дБ */
+		values[i] = round(gains[i] * 10.0) / 10.0; /* the slider steps by 0.1 dB */
 	}
 	return set_controls(id, keys, values, BAND_N, err);
 }
@@ -717,49 +717,49 @@ int cmd_check(void)
 	int eq, verb;
 
 	if (!preflight(&err)) {
-		g_printerr("нет: %s\n", err->message);
+		g_printerr("no: %s\n", err->message);
 		g_clear_error(&err);
 		bad = 1;
 	}
 	if ((root = pw_dump(&err)) == NULL) {
-		g_printerr("нет: %s\n", err->message);
+		g_printerr("no: %s\n", err->message);
 		g_clear_error(&err);
 		return 1;
 	}
 	objs = json_node_get_array(root);
 	if ((sink = default_sink(objs, &err)) != NULL)
-		g_print("выход по умолчанию: %s\n", sink);
+		g_print("default output: %s\n", sink);
 	else {
-		g_printerr("нет: %s\n", err->message);
+		g_printerr("no: %s\n", err->message);
 		g_clear_error(&err);
 		bad = 1;
 	}
 	eq = node_id(objs, EQ_IN);
 	verb = node_id(objs, VERB_IN);
 	if (eq < 0 || verb < 0) {
-		g_print("цепочка не запущена.\n");
+		g_print("chain not running.\n");
 	} else {
 		double amount, decay;
 		gboolean on;
 		char *links;
 
-		g_print("цепочка запущена: EQ %d, реверб %d\n", eq, verb);
+		g_print("chain running: EQ %d, reverb %d\n", eq, verb);
 		if (!eq_controls_ok(objs, eq) || !verb_controls_ok(objs, verb))
-			g_print("контролы: не видны в pw-dump\n");
+			g_print("controls: not visible in pw-dump\n");
 		else if (control_value(objs, verb, "verb:amount", &amount) &&
 			 control_value(objs, verb, "verb:decay_time", &decay))
-			g_print("реверб: количество %.0f%%, размер комнаты %.0f%%\n",
+			g_print("reverb: effect strength %.0f%%, room size %.0f%%\n",
 				amount * 100.0, room_pct_from_decay(decay));
 		if (read_bypass(eq, &on))
-			g_print("обход: %s\n", on ? "включён" : "выключен");
+			g_print("bypass: %s\n", on ? "on" : "off");
 		links = links_text(objs);
 		if (*links != '\0')
-			g_print("граф:\n%s", links);
+			g_print("graph:\n%s", links);
 		else
-			g_print("граф: линков нет — включите музыку и запустите --check снова.\n");
+			g_print("graph: no links — play some music and run --check again.\n");
 		g_free(links);
 	}
-	g_print("%s\n", bad ? "итог: есть проблемы выше" : "итог: всё на месте");
+	g_print("%s\n", bad ? "result: problems above" : "result: all in place");
 	g_free(sink);
 	json_node_unref(root);
 	return bad;

@@ -1,4 +1,4 @@
-/* live-music: EQ + реверб для всего системного звука через PipeWire smart-фильтры. */
+/* live-music: EQ + reverb for all system sound via PipeWire smart filters. */
 #ifndef ENGINE_H
 #define ENGINE_H
 
@@ -22,7 +22,7 @@ typedef struct {
 	double room_pct;
 } State;
 
-/* Число для SPA-JSON: всегда с десятичной точкой, не зависит от локали. */
+/* Number for SPA-JSON: always with a decimal point, locale-independent. */
 void num_to(char *buf, gsize size, double v);
 void room_params(double pct, double *room_size, double *decay);
 double room_pct_from_decay(double decay);
