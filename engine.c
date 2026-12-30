@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <glib/gstdio.h>
+
 #include "engine.h"
 
 #define CALF_URI "http://calf.sourceforge.net/plugins/Reverb"
