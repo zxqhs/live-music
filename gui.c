@@ -17,6 +17,9 @@ typedef struct {
 	int verb_id;
 } Gui;
 
+/* GTK 4 больше не имеет gtk_main()/gtk_main_quit(): цикл крутим сами. */
+static GMainLoop *loop;
+
 static void show_status(Gui *g, const char *msg)
 {
 	gtk_label_set_text(GTK_LABEL(g->status), msg);
@@ -142,7 +145,7 @@ static gboolean on_close(GtkWindow *window, gpointer data)
 		g_clear_error(&err);
 	}
 	gtk_window_destroy(window);
-	gtk_main_quit();
+	g_main_loop_quit(loop);
 	return TRUE;
 }
 
@@ -250,7 +253,10 @@ static void run_gui(int eq_id, int verb_id, const State *st)
 	g.verb_id = verb_id;
 	build_window(&g, st);
 	gtk_window_present(GTK_WINDOW(g.window));
-	gtk_main();
+	loop = g_main_loop_new(NULL, FALSE);
+	g_main_loop_run(loop);
+	g_main_loop_unref(loop);
+	loop = NULL;
 }
 
 static void usage(void)
