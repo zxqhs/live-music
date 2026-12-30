@@ -181,6 +181,7 @@ static void build_window(Gui *g, const State *st)
 
 		g->value[i] = gtk_label_new(NULL);
 		set_value_text(g, i, st->gains[i]);
+		gtk_label_set_width_chars(GTK_LABEL(g->value[i]), 5); /* room for "+12,0", keeps the homogeneous grid width fixed */
 		gtk_widget_set_halign(g->value[i], GTK_ALIGN_CENTER);
 		g->gain[i] = gtk_scale_new_with_range(GTK_ORIENTATION_VERTICAL,
 						      GAIN_MIN, GAIN_MAX, 0.1);
