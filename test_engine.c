@@ -38,7 +38,7 @@ static JsonNode *load(const char *path)
 	GError *err = NULL;
 
 	if (!json_parser_load_from_file(parser, path, &err)) {
-		fprintf(stderr, "не прочитал %s: %s\n", path, err->message);
+		fprintf(stderr, "could not read %s: %s\n", path, err->message);
 		g_clear_error(&err);
 		g_object_unref(parser);
 		return NULL;
@@ -59,12 +59,12 @@ int main(int argc, char **argv)
 	double room, decay, value;
 
 	if (argc < 2) {
-		fprintf(stderr, "укажите файл с pw-dump: %s tests/dump.json\n", argv[0]);
+		fprintf(stderr, "specify a pw-dump file: %s tests/dump.json\n", argv[0]);
 		return 2;
 	}
-	/* Под русской локалью числа для PipeWire не должны получить запятую. */
+	/* Under a Russian locale the numbers for PipeWire must not get a comma. */
 	if (setlocale(LC_ALL, "ru_RU.UTF-8") == NULL)
-		fprintf(stderr, "локаль ru_RU.UTF-8 не установлена, проверка локали пропущена\n");
+		fprintf(stderr, "locale ru_RU.UTF-8 not set, locale check skipped\n");
 
 	num_to(buf, sizeof buf, 3);
 	CHECK(strcmp(buf, "3.0") == 0);
@@ -105,7 +105,7 @@ int main(int argc, char **argv)
 	{
 		char *bad = build_fragment("bad\"name", &st, &err);
 
-		CHECK(bad == NULL); /* имя выхода с кавычкой не должно попасть в конфиг */
+		CHECK(bad == NULL); /* an output name with a quote must not reach the config */
 		g_free(bad);
 		g_clear_error(&err);
 	}
@@ -137,9 +137,9 @@ int main(int argc, char **argv)
 	json_node_unref(root);
 
 	if (failures > 0) {
-		fprintf(stderr, "%d проверок провалено\n", failures);
+		fprintf(stderr, "%d checks failed\n", failures);
 		return 1;
 	}
-	printf("все проверки прошли\n");
+	printf("all checks passed\n");
 	return 0;
 }

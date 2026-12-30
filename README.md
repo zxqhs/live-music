@@ -1,58 +1,64 @@
 # live-music
 
-10-полосный эквалайзер и реверб для всего звука системы. Цепочку вставляет PipeWire
-(smart-фильтры WirePlumber) перед выбранным выходом, поэтому эффект слышен во всех
-приложениях, а ползунки действуют сразу — без перезапуска звука.
+A 10-band equalizer and reverb for all system sound. PipeWire inserts the chain
+(WirePlumber smart filters) in front of the chosen output, so the effect is heard in
+every application and the sliders act immediately — no audio restart.
 
 ```
-любое приложение → 10 × bq_peaking (31 Гц … 16 кГц, ±12 дБ) → Calf Reverb → выход
+any application → 10 × bq_peaking (31 Hz … 16 kHz, ±12 dB) → Calf Reverb → output
 ```
 
-Своего DSP в приложении нет: оно пишет конфиг filter-chain и меняет параметры
-работающей цепочки через `pw-cli` / `pw-metadata`. Выход по умолчанию не меняется.
+The application has no DSP of its own: it writes a filter-chain config and changes the
+parameters of the running chain through `pw-cli` / `pw-metadata`. The default output is
+not changed.
 
-## Что нужно
+## Requirements
 
-- PipeWire и WirePlumber ≥ 0.5 (smart-фильтры появились в нём).
-- Пакеты `gtk4`, `json-glib`, `calf`, плюс `gcc` и `make` для сборки:
+- PipeWire and WirePlumber ≥ 0.5 (smart filters were added in it).
+- The packages `gtk4`, `json-glib`, `calf`, plus `gcc` and `make` to build:
 
 ```
 sudo pacman -S --needed gtk4 json-glib calf gcc make
 ```
 
-Calf Reverb берётся из `/usr/lib/lv2/calf.lv2/Reverb.ttl` — его ставит пакет `calf`.
+Calf Reverb is taken from `/usr/lib/lv2/calf.lv2/Reverb.ttl` — the `calf` package
+installs it.
 
-## Сборка и запуск
+## Build and run
 
 ```
 make
 ./live-music
 ```
 
-В окне десять вертикальных ползунков EQ (сверху значение в дБ, снизу частота,
-отметка на 0 дБ), два ползунка реверба и переключатель «Обход». «Стоп и закрыть» и
-закрытие окна останавливают цепочку и сохраняют положения ползунков.
+The window has a ten-band equalizer with vertical sliders (the dB value on top, the
+frequency below, a 0 dB mark), labelled Bass, Mids and Treble under their bands. Below
+it, under a **Reverb (echo)** heading, are two sliders — **Effect strength** and
+**Room size** — each showing its value. A **Turn effects off** switch and a **Stop and
+close** button sit at the bottom. **Stop and close** and closing the window stop the
+chain and save the slider positions.
 
-Служебные режимы:
+Service modes:
 
 ```
-./live-music --check                  # что видно в системе: выход, цепочка, значения, обход
-./live-music --stop                   # остановить цепочку и убрать конфиг
-./live-music --print-fragment ВЫХОД   # напечатать конфиг цепочки для указанного выхода
-make test                             # проверки без PipeWire
+./live-music --check                  # what the system sees: output, chain, values, bypass
+./live-music --stop                   # stop the chain and remove the config
+./live-music --print-fragment OUTPUT # print the chain config for the given output
+make test                             # checks without PipeWire
 ```
 
-## Какие файлы приложение пишет
+## Files the application writes
 
-- `~/.config/pipewire/filter-chain.conf.d/live-music.conf` — конфиг цепочки, создаётся
-  при запуске и удаляется при остановке. Остальные конфиги PipeWire не трогаются.
-- `~/.config/live-music/state.json` — положения ползунков.
+- `~/.config/pipewire/filter-chain.conf.d/live-music.conf` — the chain config, created
+  on start and removed on stop. Other PipeWire configs are left untouched.
+- `~/.config/live-music/state.json` — the slider positions.
 
-Цепочку хостит отдельный процесс PipeWire: временный юнит `live-music-chain` либо уже
-работающий `filter-chain.service`. Второй экземпляр последнего продублировал бы его
-ноды, поэтому при запуске он перезапускается.
+The chain is hosted by a separate PipeWire process: the temporary unit `live-music-chain`
+or the already running `filter-chain.service`. A second instance of the latter would
+duplicate its nodes, so on start it is restarted.
 
-## Если приложение убито
+## If the application is killed
 
-Цепочка живёт не в окне, а в отдельном процессе: после `kill -9` звук продолжает идти
-с эффектами. Снять их — `./live-music --stop`; звук вернётся на прежний выход напрямую.
+The chain lives not in the window but in a separate process: after `kill -9` the sound
+keeps going with the effects. To remove them, run `./live-music --stop`; the sound returns
+to the previous output directly.
